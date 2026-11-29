@@ -142,7 +142,7 @@ int http_200(char *response, char *target, file_cont_t **file_cont) {
 
 /*
  * Creates a HTTP 400 Bad Request response, putting it into the response
- * argument. 
+ * argument.
  */
 
 int http_400(char *response) {
@@ -226,7 +226,7 @@ int create_http_response(char *response, char *header, char *mime,
     if (mime == NULL) return SERVER_ERR;
     if (content == NULL) return SERVER_ERR;
 
-    int status; 
+    int status;
 
     time_t secs = time(NULL);
 
@@ -247,7 +247,7 @@ int create_http_response(char *response, char *header, char *mime,
     }
 
     char date[DATE_LEN] = { '\0' };
-    
+
     if (curr_time != NULL) {
         /* formats date in GMT */
 
@@ -267,7 +267,7 @@ int create_http_response(char *response, char *header, char *mime,
             "Connection: close\r\n"         /* close TCP connection */
             "Content-Length: %d\r\n"        /* not including header */
             "Content-Type: %s\r\n"          /* mime type */
-            "\r\n",                         /* separate cont from header */ 
+            "\r\n",                         /* separate cont from header */
             header, date, size, mime);
 
     if (header_size < 0) {
@@ -340,9 +340,9 @@ void parse_http_request(char *request, char *method, char *target) {
 
 void handle_http_request(int client_socket, cache_t *cache) {
     char request[REQ_LEN] = { '\0' };
-    
+
     /* size = REQ_LEN - 1 so the request is NUL terminated */
-   
+
     int req_len = recv_request(client_socket, request, REQ_LEN - 1);
 
     if (req_len == SERVER_ERR) {
@@ -443,7 +443,7 @@ void handle_http_response(int client_socket, char *method, char *target,
 
             if (file_cont != NULL) {
                 cache_push(cache, target, file_cont);
-                
+
                 printf("[LOG] attempting to send HTTP 200 OK\n");
 
                 status = check_res(response, HTTP_200(response, target,
@@ -548,14 +548,17 @@ void handle_http_response(int client_socket, char *method, char *target,
         send_response(client_socket, response, status);
 
         return;
-    } 
+    }
 
     /* posting content, send POST response */
 
     if (strcmp("POST", method) == 0) {
         printf("\n[LOG] handling POST request\n");
-        handle_post_response(response, request, req_len);
-    } 
+        status = check_res(response, HTTP_500(response, "test"));
+        handle_post_response(NULL, request, sizeof(request));
+        send_response(client_socket, response, status);
+        // handle_post_response(response, request, req_len);
+    }
 } /* handle_http_response() */
 
 /*
@@ -651,7 +654,7 @@ int recv_request(int fd, char *request, int size) {
     size_t header_len = (header_end + strlen("\r\n\r\n")) - request;
     size_t content_received_len = total_bytes - header_len;
     size_t remain_len = 0;
-    
+
     /* stops remain_len from underflowing if received data from next request */
 
     if (content_received_len < content_len) {
